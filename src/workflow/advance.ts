@@ -192,6 +192,7 @@ export function advanceOrder(
     } else {
       log(`${verb} ${st.name}. Moved to ${stageOf(reachedStage).name}${closes ? ". Order closed" : ""}`, "stage", overrideNote ?? (clean || undefined));
     }
+    effects.activity.unshift(effects.activity.pop()!); // the stage move is listed before the tasks it created
     return { ok: true, order: next, effects };
   }
 

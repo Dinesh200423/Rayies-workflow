@@ -57,7 +57,9 @@ function Crumbs({ pathname }: { pathname: string }) {
 
 function GlobalSearch() {
   const router = useRouter();
-  const orders = useStore((s) => s.orders);
+  const role = useCurrentUser().role;
+  const allOrders = useStore((s) => s.orders);
+  const orders = React.useMemo(() => (role === "product_execution" ? allOrders.filter((o) => o.peAvailable) : allOrders), [allOrders, role]);
   const [q, setQ] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const term = q.trim().toLowerCase();
@@ -282,8 +284,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button className="touch hidden items-center justify-center rounded-md hover:bg-neutral-soft md:inline-flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => setCollapsed((c) => !c)}>
             {collapsed ? <ChevronsRight className="size-5" aria-hidden /> : <ChevronsLeft className="size-5" aria-hidden />}
           </button>
-          <div className="min-w-0 flex-1 lg:flex-none lg:basis-56"><React.Suspense fallback={null}><Crumbs pathname={pathname} /></React.Suspense></div>
-          <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1"><GlobalSearch /></div>
+          <div className="min-w-0 flex-1"><React.Suspense fallback={null}><Crumbs pathname={pathname} /></React.Suspense></div>
+          <div className="order-last w-full lg:order-none lg:w-80 lg:flex-none"><GlobalSearch /></div>
           <div className="ml-auto flex items-center gap-1">
             <div className="hidden lg:block"><WalkthroughButton /></div>
             <div className="hidden sm:block"><RoleSwitcher /></div>

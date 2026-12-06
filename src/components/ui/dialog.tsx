@@ -48,8 +48,9 @@ export interface ConfirmProps {
   inputPlaceholder?: string;
   error?: string | null;
   onConfirm: (text: string) => void;
+  children?: React.ReactNode;
 }
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, danger, inputLabel, inputRequired, inputPlaceholder, error, onConfirm }: ConfirmProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, danger, inputLabel, inputRequired, inputPlaceholder, error, onConfirm, children }: ConfirmProps) {
   const [text, setText] = React.useState("");
   React.useEffect(() => { if (open) setText(""); }, [open]);
   const blocked = !!inputRequired && text.trim().length < 3;
@@ -59,6 +60,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         onSubmit={(e) => { e.preventDefault(); if (!blocked) onConfirm(text.trim()); }}
         className="flex flex-col gap-4"
       >
+        {children}
         {inputLabel && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="confirm-text" className="text-sm font-medium">{inputLabel}{inputRequired ? " (required)" : ""}</label>
