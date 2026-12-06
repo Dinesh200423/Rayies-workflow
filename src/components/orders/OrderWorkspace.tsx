@@ -17,15 +17,15 @@ import { stageOf } from "@/workflow/config";
  * then work on its record. The picked order lives in ?order= so links from the order page land on the right one.
  */
 export function OrderWorkspace({
-  title, subtitle, filter, emptyTitle, emptyBody, children, showActions = true, headerActions,
+  title, subtitle, filter, emptyTitle, emptyBody, children, showActions = true, headerActions, completeLabel,
 }: {
   title: string; subtitle: string; filter: (o: Order) => boolean; emptyTitle: string; emptyBody: string;
-  children: (order: Order) => React.ReactNode; showActions?: boolean; headerActions?: React.ReactNode;
+  children: (order: Order) => React.ReactNode; showActions?: boolean; headerActions?: React.ReactNode; completeLabel?: string;
 }) {
-  return <React.Suspense fallback={null}><Inner {...{ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions }} /></React.Suspense>;
+  return <React.Suspense fallback={null}><Inner {...{ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel }} /></React.Suspense>;
 }
 
-function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions }: Parameters<typeof OrderWorkspace>[0]) {
+function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel }: Parameters<typeof OrderWorkspace>[0]) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -56,10 +56,10 @@ function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showA
           <Link href={`/orders/detail?id=${order.id}`} className="touch inline-flex items-center font-medium text-signal underline">Open full order</Link>
         </div>
       </div>
-      <Panel title="Stage progress" className="mb-5"><StageTracker order={order} /></Panel>
       <div className="flex flex-col gap-5" key={order.id}>
         {children(order)}
-        {showActions && <Panel title="Actions for this stage"><OrderActions order={order} /></Panel>}
+        {showActions && <Panel title="Actions for this stage"><OrderActions order={order} completeLabel={completeLabel} /></Panel>}
+        <Panel title="Stage progress"><StageTracker order={order} /></Panel>
       </div>
     </>
   );

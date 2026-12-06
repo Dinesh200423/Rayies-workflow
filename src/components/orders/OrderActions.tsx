@@ -11,9 +11,11 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Modal } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
+import { useDirty } from "@/components/records/shared";
 
 /** The only place stage actions are offered. It reads the workflow config and the role; it contains no stage rules. */
-export function OrderActions({ order }: { order: Order }) {
+export function OrderActions({ order, completeLabel }: { order: Order; completeLabel?: string }) {
+  const L = { ...ACTION_LABEL, mark_completed: completeLabel ?? ACTION_LABEL.mark_completed };
   const user = useCurrentUser();
   const users = useStore((s) => s.users);
   const documents = useStore((s) => s.documents);
@@ -22,6 +24,7 @@ export function OrderActions({ order }: { order: Order }) {
   const [error, setError] = React.useState<string | null>(null);
   const [assignee, setAssignee] = React.useState("");
   const [target, setTarget] = React.useState(order.stage + 2);
+  const unsaved = useDirty((s) => s.dirty);
   const isSuper = user.role === "super_admin";
   const actions = availableActions(order, user.role);
   const gate = stageGate(order, documents);
@@ -47,13 +50,13 @@ export function OrderActions({ order }: { order: Order }) {
       : REMARKS_REQUIRED.includes(pending) ? { remarks: text, ...(isSuper ? { overrideReason: text } : {}) } : base;
     const res = runAction(order.id, pending === "skip" ? "mark_completed" : pending, opts);
     if (!res.ok) { setError(res.error); return; }
-    toast.success(pending === "skip" ? `Override recorded. Order moved to ${stageOf(target).name}.` : `${ACTION_LABEL[pending as ActionKind]} done for ${order.id}.`);
+    toast.success(pending === "skip" ? `Override recorded. Order moved to ${stageOf(target).name}.` : `${L[pending as ActionKind]} done for ${order.id}.`);
     close();
   };
 
   const needsText = pending && (REMARKS_REQUIRED.includes(pending as ActionKind) || pending === "skip" || (isSuper && pending !== "reassign"));
   const danger = pending === "reject" || pending === "skip";
-  const label = pending === "skip" ? "Skip a stage (override)" : pending ? ACTION_LABEL[pending] : "";
+  const label = pending === "skip" ? "Skip a stage (override)" : pending ? L[pending] : "";
   const canSkip = isSuper && order.stage < STAGES.length - 1;
 
   return (
@@ -65,13 +68,14 @@ export function OrderActions({ order }: { order: Order }) {
         </p>
       )}
       {gate && (actions.includes("mark_completed") || actions.includes("approve")) && <p role="status" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn" data-testid="gate-message">{isSuper ? "Checklist not complete" : "Blocked"}: {gate}{isSuper ? " You can still override." : ""}</p>}
+      {unsaved && <p role="status" data-testid="unsaved-message" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">You have unsaved changes on this page. Save them before completing the stage.</p>}
       <div className="flex flex-wrap gap-2">
         {actions.includes("approve")
-          ? <Button onClick={() => setPending("approve")} disabled={!!gate && !isSuper}>{ACTION_LABEL.approve}</Button>
-          : actions.includes("mark_completed") && <Button onClick={() => setPending("mark_completed")} disabled={!!gate && !isSuper}>{ACTION_LABEL.mark_completed}</Button>}
-        {actions.includes("request_revision") && <Button variant="secondary" onClick={() => setPending("request_revision")}>{ACTION_LABEL.request_revision}</Button>}
-        {actions.includes("reject") && <Button variant="secondary" className="text-bad" onClick={() => setPending("reject")}>{ACTION_LABEL.reject}</Button>}
-        {actions.includes("reassign") && <Button variant="ghost" onClick={() => setPending("reassign")}>{ACTION_LABEL.reassign}</Button>}
+          ? <Button onClick={() => setPending("approve")} disabled={(!!gate && !isSuper) || unsaved}>{L.approve}</Button>
+          : actions.includes("mark_completed") && <Button onClick={() => setPending("mark_completed")} disabled={(!!gate && !isSuper) || unsaved}>{L.mark_completed}</Button>}
+        {actions.includes("request_revision") && <Button variant="secondary" onClick={() => setPending("request_revision")}>{L.request_revision}</Button>}
+        {actions.includes("reject") && <Button variant="secondary" className="text-bad" onClick={() => setPending("reject")}>{L.reject}</Button>}
+        {actions.includes("reassign") && <Button variant="ghost" onClick={() => setPending("reassign")}>{L.reassign}</Button>}
         {canSkip && <Button variant="ghost" className="text-sun-ink" onClick={() => setPending("skip")}>Skip a stage</Button>}
       </div>
 
