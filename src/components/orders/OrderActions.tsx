@@ -14,8 +14,8 @@ import { toast } from "@/components/ui/toast";
 import { useDirty } from "@/components/records/shared";
 
 /** The only place stage actions are offered. It reads the workflow config and the role; it contains no stage rules. */
-export function OrderActions({ order, completeLabel }: { order: Order; completeLabel?: string }) {
-  const L = { ...ACTION_LABEL, mark_completed: completeLabel ?? ACTION_LABEL.mark_completed };
+export function OrderActions({ order, completeLabel, labels }: { order: Order; completeLabel?: string; labels?: Partial<Record<ActionKind, string>> }) {
+  const L = { ...ACTION_LABEL, ...(completeLabel ? { mark_completed: completeLabel } : {}), ...labels };
   const user = useCurrentUser();
   const users = useStore((s) => s.users);
   const documents = useStore((s) => s.documents);

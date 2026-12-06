@@ -158,6 +158,7 @@ export function advanceOrder(
     const seen = new Set<string>();
     let makeAvailable = false;
     let closes = false;
+    let dupes = 0;
     for (let s = order.stage; s < reachedStage; s++) {
       const t = stageOf(s).onComplete;
       makeAvailable ||= !!t.makeAvailableToExecution;
@@ -165,6 +166,8 @@ export function advanceOrder(
       for (const tt of t.tasks) {
         if (tt.stage < reachedStage || seen.has(tt.title)) continue;
         seen.add(tt.title);
+        // A task that is still open from an earlier pass (for example after a rework loop) is not created twice.
+        if ((opts.existingTasks ?? []).some((x) => x.orderId === order.id && x.stage === tt.stage && x.title === tt.title && x.status !== "Completed")) { dupes++; continue; }
         effects.newTasks.push(makeTask(tt.stage, tt.title, tt.department));
       }
     }
@@ -175,7 +178,9 @@ export function advanceOrder(
       effects.newTasks.push(makeTask(reachedStage, `Continue: ${landing.name}`, landing.department));
     }
     for (const t of effects.newTasks) log(`Created task "${t.title}" for ${t.department}`, "task");
-    for (const nt of tmpl.notify) notify(nt.role, nt.title, nt.kind);
+    // If any task for this handoff is already open, this is a repeat after a rework loop. Do not notify again.
+    const repeat = dupes > 0;
+    if (!repeat) for (const nt of tmpl.notify) notify(nt.role, nt.title, nt.kind);
 
     next.stage = reachedStage;
     next.stageEnteredAt = now.slice(0, 10);

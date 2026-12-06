@@ -78,10 +78,19 @@ function currentActor(s: State): (Actor & { user: User }) | null {
 }
 
 /** Updates the records of an order so they agree with the stage that was just completed. */
-function recordEffects(order: Order, fromStage: number, action: ActionKind): Order {
+function recordEffects(order: Order, fromStage: number, action: ActionKind, remarks?: string): Order {
   const o = { ...order };
   if (action === "reject" || action === "request_revision") {
     if (fromStage === 6) o.proposal = { ...o.proposal, status: action === "reject" ? "Rejected" : "Revision Requested" };
+    if (fromStage === 11 && action === "reject") {
+      o.procurement = { ...o.procurement, status: "In transit" };
+      o.materialInspection = { ...o.materialInspection, status: "Not started", checklist: o.materialInspection.checklist.map((c) => ({ ...c, done: false })) };
+    }
+    if (fromStage === 13 && action === "reject") {
+      // Rework: installation reopens and quality control starts again.
+      o.quality = { ...o.quality, status: "Rework required", reworkNotes: remarks ?? "", checklist: o.quality.checklist.map((c) => ({ ...c, done: false })) };
+      o.installation = { ...o.installation, status: "In progress", progress: Math.min(o.installation.progress, 90) };
+    }
     return o;
   }
   if (action === "reassign") return o;
@@ -156,7 +165,7 @@ export const useStore = create<State>()(
           });
           if (!res.ok) return res;
           set({ tick: s.tick + 1 });
-          const nextOrder = recordEffects(res.order, order.stage, action);
+          const nextOrder = recordEffects(res.order, order.stage, action, opts.remarks);
           const slices = applyEffects({ orders: s.orders, tasks: s.tasks, notifications: s.notifications, activity: s.activity }, nextOrder, res.effects, now);
           set({ ...slices });
           return { ...res, order: nextOrder };

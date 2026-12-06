@@ -213,6 +213,27 @@ describe("advanceOrder: regressions from review", () => {
   });
 });
 
+describe("advanceOrder: rework loop", () => {
+  it("does not duplicate downstream tasks or notifications when installation is completed twice", () => {
+    let slices: Slices = { orders: [mk(12)], tasks: [], notifications: [], activity: [] };
+    const step = (action: "mark_completed" | "reject", role: Role, remarks?: string) => {
+      const order = slices.orders[0];
+      const r = advanceOrder(order, action, actorFor(role), remarks, opts({ existingTasks: slices.tasks }));
+      if (!r.ok) throw new Error(r.error);
+      slices = applyEffects(slices, r.order, r.effects, "2026-06-15T09:00:00");
+    };
+    step("mark_completed", "product_execution"); // 12 -> 13: QC task + technical commissioning prep + notify
+    const techTasks = () => slices.tasks.filter((t) => t.stage === 14 && t.status !== "Completed" && t.department === "Technical").length;
+    const techNotes = () => slices.notifications.filter((n) => n.toRole === "technical").length;
+    expect(techTasks()).toBe(1);
+    step("reject", "product_execution", "Panels misaligned"); // 13 -> 12
+    step("mark_completed", "product_execution"); // 12 -> 13 again
+    expect(techTasks()).toBe(1);
+    expect(techNotes()).toBe(1);
+    expect(slices.tasks.filter((t) => t.stage === 13 && t.status !== "Completed").length).toBe(1);
+  });
+});
+
 describe("branding", () => {
   it("builds order ids from the brand prefix", () => {
     expect(mk().id.startsWith(`${BRAND.orderPrefix}-`)).toBe(true);

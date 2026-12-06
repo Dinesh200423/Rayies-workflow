@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/store/useStore";
-import type { Order } from "@/lib/types";
+import type { ActionKind, Order } from "@/lib/types";
 import { PageHeader, Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
 import { Field, Select } from "@/components/ui/field";
@@ -17,15 +17,15 @@ import { stageOf } from "@/workflow/config";
  * then work on its record. The picked order lives in ?order= so links from the order page land on the right one.
  */
 export function OrderWorkspace({
-  title, subtitle, filter, emptyTitle, emptyBody, children, showActions = true, headerActions, completeLabel,
+  title, subtitle, filter, emptyTitle, emptyBody, children, showActions = true, headerActions, completeLabel, labels,
 }: {
   title: string; subtitle: string; filter: (o: Order) => boolean; emptyTitle: string; emptyBody: string;
-  children: (order: Order) => React.ReactNode; showActions?: boolean; headerActions?: React.ReactNode; completeLabel?: string;
+  children: (order: Order) => React.ReactNode; showActions?: boolean; headerActions?: React.ReactNode; completeLabel?: string; labels?: Partial<Record<ActionKind, string>>;
 }) {
-  return <React.Suspense fallback={null}><Inner {...{ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel }} /></React.Suspense>;
+  return <React.Suspense fallback={null}><Inner {...{ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel, labels }} /></React.Suspense>;
 }
 
-function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel }: Parameters<typeof OrderWorkspace>[0]) {
+function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showActions, headerActions, completeLabel, labels }: Parameters<typeof OrderWorkspace>[0]) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -58,7 +58,7 @@ function Inner({ title, subtitle, filter, emptyTitle, emptyBody, children, showA
       </div>
       <div className="flex flex-col gap-5" key={order.id}>
         {children(order)}
-        {showActions && <Panel title="Actions for this stage"><OrderActions order={order} completeLabel={completeLabel} /></Panel>}
+        {showActions && <Panel title="Actions for this stage"><OrderActions order={order} completeLabel={completeLabel} labels={labels} /></Panel>}
         <Panel title="Stage progress"><StageTracker order={order} /></Panel>
       </div>
     </>
