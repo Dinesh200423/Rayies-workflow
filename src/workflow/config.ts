@@ -30,7 +30,10 @@ export interface StageConfig {
   slaDays: number;
 }
 
-const DONE: ActionKind[] = ["mark_completed", "approve", "reject", "request_revision", "reassign"];
+/** Work stages: complete it, send it back for revision, or hand it to someone else. */
+const WORK: ActionKind[] = ["mark_completed", "request_revision", "reassign"];
+/** Review stages also offer Approve and Reject. The UI shows Approve instead of Mark completed there. */
+const REVIEW: ActionKind[] = ["mark_completed", "approve", "reject", "request_revision", "reassign"];
 const FIRST: ActionKind[] = ["mark_completed", "reject", "reassign"];
 
 export const STAGES: StageConfig[] = [
@@ -49,17 +52,17 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 3, name: "Site Survey", short: "Survey", department: "Technical", allowedRoles: ["technical"],
-    actions: DONE, nextStage: 4, slaDays: 5,
+    actions: WORK, nextStage: 4, slaDays: 5,
     onComplete: { tasks: [{ stage: 4, department: "Technical", title: "Check feasibility" }], notify: [] },
   },
   {
     id: 4, name: "Feasibility", short: "Feasibility", department: "Technical", allowedRoles: ["technical"],
-    actions: DONE, nextStage: 5, slaDays: 3,
+    actions: WORK, nextStage: 5, slaDays: 3,
     onComplete: { tasks: [{ stage: 5, department: "Technical", title: "Prepare system design and proposal" }], notify: [] },
   },
   {
     id: 5, name: "System Design and Proposal", short: "Design", department: "Technical", allowedRoles: ["technical"],
-    actions: DONE, nextStage: 6, slaDays: 5,
+    actions: WORK, nextStage: 6, slaDays: 5,
     onComplete: {
       tasks: [{ stage: 6, department: "Sales", title: "Take the proposal to the customer for approval" }],
       notify: [
@@ -70,7 +73,7 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 6, name: "Customer Approval", short: "Approval", department: "Sales", allowedRoles: ["sales"],
-    actions: DONE, nextStage: 7, slaDays: 7,
+    actions: REVIEW, nextStage: 7, slaDays: 7,
     onComplete: {
       tasks: [{ stage: 7, department: "Admin", title: "Create the work order" }],
       notify: [{ role: "admin", title: "Customer approved. Work order needed", kind: "assignment" }],
@@ -78,12 +81,12 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 7, name: "Work Order Creation", short: "Work order", department: "Admin", allowedRoles: ["admin"],
-    actions: DONE, nextStage: 8, slaDays: 2,
+    actions: WORK, nextStage: 8, slaDays: 2,
     onComplete: { tasks: [{ stage: 8, department: "Admin", title: "Collect and verify documents" }], notify: [] },
   },
   {
     id: 8, name: "Documentation and Applications", short: "Documents", department: "Admin", allowedRoles: ["admin"],
-    actions: DONE, nextStage: 9, slaDays: 7,
+    actions: WORK, nextStage: 9, slaDays: 7,
     onComplete: {
       tasks: [{ stage: 9, department: "Admin", title: "Track approvals and subsidy" }],
       notify: [{ role: "product_execution", title: "Documents verified. Order is open for material planning", kind: "info" }],
@@ -92,7 +95,7 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 9, name: "Approval and Subsidy Tracking", short: "Subsidy", department: "Admin", allowedRoles: ["admin"],
-    actions: DONE, nextStage: 10, slaDays: 10,
+    actions: WORK, nextStage: 10, slaDays: 10,
     onComplete: {
       tasks: [{ stage: 10, department: "Product Execution", title: "Procure materials" }],
       notify: [{ role: "product_execution", title: "Approvals complete. Start procurement", kind: "assignment" }],
@@ -100,12 +103,12 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 10, name: "Procurement", short: "Procure", department: "Product Execution", allowedRoles: ["product_execution"],
-    actions: DONE, nextStage: 11, slaDays: 10,
+    actions: WORK, nextStage: 11, slaDays: 10,
     onComplete: { tasks: [{ stage: 11, department: "Product Execution", title: "Inspect delivered material" }], notify: [] },
   },
   {
     id: 11, name: "Material Inspection", short: "Inspect", department: "Product Execution", allowedRoles: ["product_execution"],
-    actions: DONE, nextStage: 12, slaDays: 2,
+    actions: REVIEW, nextStage: 12, slaDays: 2,
     onComplete: {
       tasks: [
         { stage: 12, department: "Product Execution", title: "Plan the installation team and dates" },
@@ -116,7 +119,7 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 12, name: "Installation", short: "Install", department: "Product Execution", allowedRoles: ["product_execution"],
-    actions: DONE, nextStage: 13, slaDays: 7,
+    actions: WORK, nextStage: 13, slaDays: 7,
     onComplete: {
       tasks: [
         { stage: 13, department: "Product Execution", title: "Quality check of the installation" },
@@ -127,7 +130,7 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 13, name: "Quality Control", short: "Quality", department: "Product Execution", allowedRoles: ["product_execution"],
-    actions: DONE, nextStage: 14, slaDays: 2,
+    actions: REVIEW, nextStage: 14, slaDays: 2,
     onComplete: {
       tasks: [{ stage: 14, department: "Technical", title: "Test and commission the system" }],
       notify: [{ role: "technical", title: "Quality control passed. Ready for commissioning", kind: "assignment" }],
@@ -135,12 +138,12 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 14, name: "Testing and Commissioning", short: "Commission", department: "Technical", allowedRoles: ["technical"],
-    actions: DONE, nextStage: 15, slaDays: 3,
+    actions: WORK, nextStage: 15, slaDays: 3,
     onComplete: { tasks: [{ stage: 15, department: "Technical", title: "Complete meter and grid sync" }], notify: [] },
   },
   {
     id: 15, name: "Meter and Grid Sync", short: "Grid sync", department: "Technical", allowedRoles: ["technical"],
-    actions: DONE, nextStage: 16, slaDays: 7,
+    actions: WORK, nextStage: 16, slaDays: 7,
     onComplete: {
       tasks: [
         { stage: 16, department: "Admin", title: "Complete final documentation" },
@@ -154,12 +157,12 @@ export const STAGES: StageConfig[] = [
   },
   {
     id: 16, name: "Final Documentation", short: "Final docs", department: "Admin", allowedRoles: ["admin"],
-    actions: DONE, nextStage: 17, slaDays: 3,
+    actions: WORK, nextStage: 17, slaDays: 3,
     onComplete: { tasks: [], notify: [] },
   },
   {
     id: 17, name: "Handover", short: "Handover", department: "Admin", allowedRoles: ["admin"],
-    actions: DONE, nextStage: 18, slaDays: 3,
+    actions: WORK, nextStage: 18, slaDays: 3,
     onComplete: {
       tasks: [{ stage: 18, department: "Admin", title: "Schedule the first after-sales check" }],
       notify: [

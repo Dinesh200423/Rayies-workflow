@@ -49,6 +49,7 @@ interface State extends SeedData {
   createEnquiry: (input: EnquiryInput) => Result;
   createOrder: (input: OrderInput) => Result;
   addComment: (orderId: string, text: string) => Result;
+  addCustomer: (c: Omit<Customer, "id">) => Result;
   markRead: (id: string, read?: boolean) => void;
   markAllRead: (role: Role) => void;
   createUser: (u: Omit<User, "id" | "email" | "phone"> & { email?: string }) => Result;
@@ -68,6 +69,8 @@ export interface OrderInput extends EnquiryInput {
 const initial = () => ({
   ...buildSeed(), session: { authed: false, userId: DEMO_USER_BY_ROLE.super_admin }, tick: 0, nextOrderNo: 31,
 });
+
+const nextCustomerId = (customers: Customer[]) => `c${Math.max(0, ...customers.map((c) => Number(c.id.slice(1)) || 0)) + 1}`;
 
 function currentActor(s: State): (Actor & { user: User }) | null {
   const u = s.users.find((x) => x.id === s.session.userId);
@@ -221,8 +224,9 @@ export const useStore = create<State>()(
           if (!actor || (actor.role !== "sales" && actor.role !== "super_admin")) return deny("create enquiries");
           const now = stamp();
           const id = orderId(2026, s.nextOrderNo);
-          const custId = `c${200 + s.nextOrderNo}`;
-          const customer: Customer = { id: custId, name: input.customerName, contact: input.contact, phone: input.phone, email: input.email, city: input.city, type: input.siteType };
+          const existing = s.customers.find((x) => x.name.toLowerCase() === input.customerName.trim().toLowerCase());
+          const custId = existing?.id ?? nextCustomerId(s.customers);
+          const customer: Customer = { id: custId, name: input.customerName.trim(), contact: input.contact.trim(), phone: input.phone.trim(), email: input.email.trim(), city: input.city.trim(), type: input.siteType };
           const order = newOrder({
             id, customerId: custId, customerName: input.customerName, site: input.site, city: input.city, siteType: input.siteType,
             capacityKw: input.capacityKw, priority: input.priority, assigneeId: actor.id, createdAt: MOCK_TODAY, stage: 1,
@@ -232,7 +236,7 @@ export const useStore = create<State>()(
             status: "Assigned", priority: input.priority, dueDate: MOCK_TODAY, createdAt: now, completedAt: null,
           };
           const a: ActivityEntry = { ...log(id, "Created the customer enquiry", "create", input.notes), at: now };
-          set({ customers: [customer, ...s.customers], orders: [order, ...s.orders], tasks: [task, ...s.tasks], activity: [a, ...s.activity], nextOrderNo: s.nextOrderNo + 1 });
+          set({ customers: existing ? s.customers.map((x) => (x.id === custId ? customer : x)) : [customer, ...s.customers], orders: [order, ...s.orders], tasks: [task, ...s.tasks], activity: [a, ...s.activity], nextOrderNo: s.nextOrderNo + 1 });
           return { ok: true, orderId: id, message: `Enquiry ${id} created` };
         },
 
@@ -240,6 +244,8 @@ export const useStore = create<State>()(
           const s = get();
           const actor = currentActor(s);
           if (!actor || (actor.role !== "sales" && actor.role !== "super_admin")) return deny("create orders");
+          const snapshot = { customers: s.customers, orders: s.orders, tasks: s.tasks, notifications: s.notifications, activity: s.activity, nextOrderNo: s.nextOrderNo, tick: s.tick };
+          const fail = (error: string): Result => { set(snapshot); return { ok: false, error }; };
           let id = input.fromEnquiryId;
           if (id) {
             const existing = s.orders.find((o) => o.id === id);
@@ -250,13 +256,16 @@ export const useStore = create<State>()(
             if (!r.ok) return r;
             id = r.orderId!;
           } else {
+            const ord = get().orders.find((o) => o.id === id)!;
             set({
-              orders: get().orders.map((o) => o.id === id ? { ...o, customerName: input.customerName, site: input.site, city: input.city, siteType: input.siteType, capacityKw: input.capacityKw, priority: input.priority, value: Math.round(input.capacityKw * 52000) } : o),
+              orders: get().orders.map((o) => o.id === id ? { ...o, customerName: input.customerName.trim(), site: input.site.trim(), city: input.city.trim(), siteType: input.siteType, capacityKw: input.capacityKw, priority: input.priority, value: Math.round(input.capacityKw * 52000) } : o),
+              customers: get().customers.map((c) => c.id === ord.customerId ? { ...c, name: input.customerName.trim(), contact: input.contact.trim(), phone: input.phone.trim(), email: input.email.trim(), city: input.city.trim(), type: input.siteType } : c),
+              activity: input.notes?.trim() ? [log(id, "Order details updated while converting the enquiry", "record", input.notes.trim()), ...get().activity] : get().activity,
             });
           }
           const asSales = actor.role === "super_admin" ? { overrideReason: "Created by Super Admin on behalf of Sales" } : {};
           const r1 = get().runAction(id, "mark_completed", asSales);
-          if (!r1.ok) return { ok: false, error: r1.error };
+          if (!r1.ok) return fail(r1.error);
           // Now at stage 2: order is created. Optionally submit to Technical.
           if (input.submit) {
             const r2 = get().runAction(id, "mark_completed", asSales);
@@ -277,6 +286,16 @@ export const useStore = create<State>()(
           return { ok: true };
         },
 
+        addCustomer: (c) => {
+          const s = get();
+          const actor = currentActor(s);
+          if (!actor || (actor.role !== "sales" && actor.role !== "super_admin")) return deny("add customers");
+          if (s.customers.some((x) => x.name.toLowerCase() === c.name.trim().toLowerCase())) return { ok: false, error: "A customer with this name already exists." };
+          const customer: Customer = { name: c.name.trim(), contact: c.contact.trim(), phone: c.phone.trim(), email: c.email.trim(), city: c.city.trim(), type: c.type, id: nextCustomerId(s.customers) };
+          set({ customers: [customer, ...s.customers], activity: [log(null, `Added customer ${customer.name}`, "customer"), ...s.activity] });
+          stamp();
+          return { ok: true, message: `${customer.name} was added.` };
+        },
         markRead: (id, read = true) => set({ notifications: get().notifications.map((n) => (n.id === id ? { ...n, read } : n)) }),
         markAllRead: (role) => set({ notifications: get().notifications.map((n) => (n.toRole === role ? { ...n, read: true } : n)) }),
 

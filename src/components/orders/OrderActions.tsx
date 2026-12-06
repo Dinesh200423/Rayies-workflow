@@ -64,10 +64,11 @@ export function OrderActions({ order }: { order: Order }) {
           You are acting as Super Admin. Every action here is an override and needs a written reason that goes to the activity log.
         </p>
       )}
-      {gate && actions.includes("mark_completed") && <p role="status" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn" data-testid="gate-message">{isSuper ? "Checklist not complete" : "Blocked"}: {gate}{isSuper ? " You can still override." : ""}</p>}
+      {gate && (actions.includes("mark_completed") || actions.includes("approve")) && <p role="status" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn" data-testid="gate-message">{isSuper ? "Checklist not complete" : "Blocked"}: {gate}{isSuper ? " You can still override." : ""}</p>}
       <div className="flex flex-wrap gap-2">
-        {actions.includes("mark_completed") && <Button onClick={() => setPending("mark_completed")} disabled={!!gate && !isSuper}>{ACTION_LABEL.mark_completed}</Button>}
-        {actions.includes("approve") && <Button variant="secondary" onClick={() => setPending("approve")} disabled={!!gate && !isSuper}>{ACTION_LABEL.approve}</Button>}
+        {actions.includes("approve")
+          ? <Button onClick={() => setPending("approve")} disabled={!!gate && !isSuper}>{ACTION_LABEL.approve}</Button>
+          : actions.includes("mark_completed") && <Button onClick={() => setPending("mark_completed")} disabled={!!gate && !isSuper}>{ACTION_LABEL.mark_completed}</Button>}
         {actions.includes("request_revision") && <Button variant="secondary" onClick={() => setPending("request_revision")}>{ACTION_LABEL.request_revision}</Button>}
         {actions.includes("reject") && <Button variant="secondary" className="text-bad" onClick={() => setPending("reject")}>{ACTION_LABEL.reject}</Button>}
         {actions.includes("reassign") && <Button variant="ghost" onClick={() => setPending("reassign")}>{ACTION_LABEL.reassign}</Button>}

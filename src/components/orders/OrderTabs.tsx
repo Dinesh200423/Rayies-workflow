@@ -38,17 +38,36 @@ export function Checklist({ items }: { items: ChecklistItem[] }) {
   );
 }
 
+export function CommentsPanel({ order, className }: { order: Order; className?: string }) {
+  const allComments = useStore((s) => s.comments);
+  const comments = React.useMemo(() => allComments.filter((c) => c.orderId === order.id), [allComments, order.id]);
+  const addComment = useStore((s) => s.addComment);
+  const [text, setText] = React.useState("");
+  return (
+      <Panel title="Internal comments" className={className}>
+    <form className="mb-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const r = addComment(order.id, text); if (!r.ok) toast.error(r.error); else { setText(""); toast.success("Comment added"); } }}>
+      <label htmlFor="cmt" className="text-sm font-medium">Add an internal comment</label>
+      <Textarea id="cmt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Only your team can see this" />
+      <div><Button type="submit" variant="secondary">Post comment</Button></div>
+    </form>
+    {comments.length === 0 ? <p className="text-sm text-muted">No comments yet.</p> : (
+      <ul className="flex flex-col gap-3" data-testid="comments">
+        {comments.map((c) => (
+          <li key={c.id} className="rounded-md bg-paper px-3 py-2 text-sm"><p>{c.text}</p><p className="mt-1 text-xs text-muted">{c.authorName} · {fmtDateTime(c.at)}</p></li>
+        ))}
+      </ul>
+    )}
+  </Panel>
+  );
+}
+
 export function OverviewTab({ order }: { order: Order }) {
   const tasks = useStore((s) => s.tasks);
   const users = useStore((s) => s.users);
   const allDocs = useStore((s) => s.documents);
-  const allComments = useStore((s) => s.comments);
   const docs = React.useMemo(() => allDocs.filter((d) => d.orderId === order.id), [allDocs, order.id]);
-  const comments = React.useMemo(() => allComments.filter((c) => c.orderId === order.id), [allComments, order.id]);
-  const addComment = useStore((s) => s.addComment);
   const updateRecord = useStore((s) => s.updateRecord);
   const user = useCurrentUser();
-  const [text, setText] = React.useState("");
   const [blocker, setBlocker] = React.useState("");
   const open = tasks.filter((t) => t.orderId === order.id && isOpenTask(t));
   const st = stageOf(order.stage);
@@ -109,20 +128,7 @@ export function OverviewTab({ order }: { order: Order }) {
           )}
         </Panel>
       </div>
-      <Panel title="Internal comments" className="lg:col-span-2">
-        <form className="mb-4 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const r = addComment(order.id, text); if (!r.ok) toast.error(r.error); else { setText(""); toast.success("Comment added"); } }}>
-          <label htmlFor="cmt" className="text-sm font-medium">Add an internal comment</label>
-          <Textarea id="cmt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Only your team can see this" />
-          <div><Button type="submit" variant="secondary">Post comment</Button></div>
-        </form>
-        {comments.length === 0 ? <p className="text-sm text-muted">No comments yet.</p> : (
-          <ul className="flex flex-col gap-3" data-testid="comments">
-            {comments.map((c) => (
-              <li key={c.id} className="rounded-md bg-paper px-3 py-2 text-sm"><p>{c.text}</p><p className="mt-1 text-xs text-muted">{c.authorName} · {fmtDateTime(c.at)}</p></li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <CommentsPanel order={order} className="lg:col-span-2" />
     </div>
   );
 }
@@ -170,7 +176,7 @@ export function TechnicalTab({ order }: { order: Order }) {
   );
 }
 
-export function ProposalTab({ order }: { order: Order }) {
+export function ProposalTab({ order, hideLink }: { order: Order; hideLink?: boolean }) {
   const p = order.proposal;
   return (
     <Panel title="Techno-commercial proposal" action={<StatusBadge status={p.status} />}>
@@ -182,7 +188,7 @@ export function ProposalTab({ order }: { order: Order }) {
           <KV label="Customer remarks">{p.customerRemarks || "None"}</KV>
         </dl>
       )}
-      <div className="mt-3"><Open href={`/sales/proposals?order=${order.id}`} label="Open proposal review" /></div>
+      {!hideLink && <div className="mt-3"><Open href={`/sales/proposals?order=${order.id}`} label="Open proposal review" /></div>}
     </Panel>
   );
 }

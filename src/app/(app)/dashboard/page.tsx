@@ -1,3 +1,15 @@
 "use client";
 import { PageHeader } from "@/components/ui/panel";
-export default function Page() { return <PageHeader title="Dashboard" subtitle="Coming in M1+" />; }
+import { useCurrentUser } from "@/store/hooks";
+import { ROLE_LABEL } from "@/workflow/config";
+import { SalesDashboard } from "@/components/dashboards/SalesDashboard";
+
+export default function DashboardPage() {
+  const user = useCurrentUser();
+  return (
+    <>
+      <PageHeader title="Dashboard" subtitle={`${ROLE_LABEL[user.role]} view. Good to see you, ${user.name.split(" ")[0]}.`} />
+      {user.role === "sales" ? <SalesDashboard /> : <p className="text-sm text-muted">This dashboard is being built.</p>}
+    </>
+  );
+}
