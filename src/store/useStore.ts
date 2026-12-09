@@ -314,6 +314,7 @@ export const useStore = create<State>()(
           if (actor?.role !== "super_admin") return deny("manage users");
           const id = `u${String(s.users.length + 1).padStart(2, "0")}`;
           const email = u.email || `${u.name.toLowerCase().replace(/[^a-z]+/g, ".")}@example.test`;
+          if (s.users.some((x) => x.email.toLowerCase() === email.toLowerCase())) return { ok: false, error: "Someone already uses that email." };
           const user: User = { ...u, id, email, phone: "+91 98000 00000" };
           set({ users: [...s.users, user], activity: [log(null, `Created user ${u.name} (${u.title})`, "user"), ...s.activity] });
           stamp();

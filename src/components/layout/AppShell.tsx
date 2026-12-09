@@ -197,42 +197,70 @@ function HelpButton() {
           <li>Everything you do is saved in this browser only. Use <strong>Reset demo data</strong> in the profile menu to start over.</li>
           <li>All data is sample data. No email, SMS or government portal is connected.</li>
         </ul>
-        <div className="mt-5 flex justify-end"><Button onClick={() => setOpen(false)}>Got it</Button></div>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={() => setOpen(false)}>Close</Button>
+          <Link href="/help" onClick={() => setOpen(false)} className="touch inline-flex items-center justify-center rounded-md bg-signal px-4 text-sm font-medium text-white hover:bg-signal-dark">Open the full guide</Link>
+        </div>
       </Modal>
     </>
   );
 }
 
+const TEAM_GROUPS = ["Sales", "Technical", "Admin", "Execution"];
+
 function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const user = useCurrentUser();
   const pathname = usePathname();
-  const groups = Array.from(new Set(NAV.filter((n) => n.roles.includes(user.role)).map((n) => n.group)));
+  const items = NAV.filter((n) => n.roles.includes(user.role));
+  const groups = Array.from(new Set(items.map((n) => n.group)));
+  const isActive = (href: string) => pathname.replace(/\/$/, "") === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
+  // Super Admin can open every team's screens, so those groups start closed to keep the menu short.
+  const [manual, setManual] = React.useState<Record<string, boolean>>({});
+  const isOpen = (g: string) => {
+    if (collapsed) return true;
+    if (items.some((n) => n.group === g && isActive(n.href))) return true;
+    return manual[g] ?? !(user.role === "super_admin" && TEAM_GROUPS.includes(g));
+  };
   return (
-    <nav aria-label="Main" className="on-dark flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
+    <nav aria-label="Main" className="on-dark flex h-full flex-col gap-3 overflow-y-auto px-3 py-4">
       <div className={cn("px-2 pb-1", collapsed && "flex justify-center px-0")}>
         {collapsed ? <Wordmark className="[&>span:last-child]:hidden" dark /> : <Wordmark dark />}
       </div>
-      {groups.map((g) => (
-        <div key={g}>
-          {!collapsed && <p className="px-3 pb-1 text-xs font-semibold text-ink-300">{g}</p>}
-          <ul className="flex flex-col gap-0.5">
-            {NAV.filter((n) => n.group === g && n.roles.includes(user.role)).map((n) => {
-              const active = pathname.replace(/\/$/, "") === n.href || (n.href !== "/dashboard" && pathname.startsWith(n.href + "/"));
-              return (
-                <li key={n.href}>
-                  <Link
-                    href={n.href} onClick={onNavigate} title={collapsed ? n.label : undefined} aria-current={active ? "page" : undefined}
-                    className={cn("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium", active ? "bg-ink-700 text-white shadow-[inset_3px_0_0_#F2A516]" : "text-ink-200 hover:bg-ink-800 hover:text-white", collapsed && "justify-center px-0")}
-                  >
-                    <NavIcon name={n.icon} />
-                    <span className={collapsed ? "sr-only" : ""}>{n.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+      {groups.map((g) => {
+        const open = isOpen(g);
+        const inGroup = items.filter((n) => n.group === g);
+        return (
+          <div key={g}>
+            {!collapsed && (
+              <button
+                type="button" aria-expanded={open} onClick={() => setManual((m) => ({ ...m, [g]: !open }))}
+                className="touch flex w-full items-center justify-between rounded-md px-3 text-xs font-semibold text-ink-300 hover:text-white"
+              >
+                <span>{g}</span>
+                <ChevronDown className={cn("size-4 transition-transform", !open && "-rotate-90")} aria-hidden />
+              </button>
+            )}
+            {open && (
+              <ul className="flex flex-col gap-0.5">
+                {inGroup.map((n) => {
+                  const active = isActive(n.href);
+                  return (
+                    <li key={n.href}>
+                      <Link
+                        href={n.href} onClick={onNavigate} title={collapsed ? n.label : undefined} aria-current={active ? "page" : undefined}
+                        className={cn("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium", active ? "bg-ink-700 text-white shadow-[inset_3px_0_0_#F2A516]" : "text-ink-200 hover:bg-ink-800 hover:text-white", collapsed && "justify-center px-0")}
+                      >
+                        <NavIcon name={n.icon} />
+                        <span className={collapsed ? "sr-only" : ""}>{n.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

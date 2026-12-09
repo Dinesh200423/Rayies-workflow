@@ -47,7 +47,8 @@ export const NAV: NavItem[] = [
   { label: "Reports", href: "/reports", icon: "chart", roles: ["super_admin"], group: "Management" },
   { label: "Users", href: "/users", icon: "users", roles: ["super_admin"], group: "Management" },
   { label: "Audit log", href: "/audit", icon: "scroll", roles: ["super_admin"], group: "Management" },
-  { label: "Settings", href: "/settings", icon: "gear", roles: ALL, group: "Management" },
+  { label: "Settings", href: "/settings", icon: "gear", roles: ALL, group: "Account" },
+  { label: "Help and guide", href: "/help", icon: "help", roles: ALL, group: "Account" },
 ];
 
 const PREFIX_ROLES: [string, Role[]][] = [

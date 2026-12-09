@@ -9,6 +9,7 @@ import { PageHeader, Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { Tabs, TabList, Tab, TabPanel } from "@/components/ui/tabs";
+import { StageBrief } from "@/components/guide/NextStep";
 import { StageTracker } from "@/components/orders/StageTracker";
 import { OrderActions } from "@/components/orders/OrderActions";
 import * as T from "@/components/orders/OrderTabs";
@@ -59,6 +60,7 @@ function Detail() {
         <Panel bodyClass="p-4"><p className="text-sm text-muted">Pending department</p><p className="font-display text-lg font-semibold" data-testid="pending-dept">{ownerDept(order)}</p></Panel>
         <Panel bodyClass="p-4"><p className="text-sm text-muted">Assigned to</p><p className="font-display text-lg font-semibold" data-testid="assignee">{userName(users, order.assigneeId)}</p></Panel>
       </div>
+      <StageBrief orderStage={order.stage} orderStatus={order.status} assignee={userName(users, order.assigneeId)} orderId={order.id} />
       <Panel title="Stage progress" className="mb-5"><StageTracker order={order} /></Panel>
       <Panel title="Actions for this stage" className="mb-5"><OrderActions order={order} /></Panel>
       <Tabs value={tab} onValueChange={setTab}>
